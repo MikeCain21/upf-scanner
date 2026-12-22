@@ -41,6 +41,7 @@
 
 const SAINSBURYS_SITE_ID = 'sainsburys';
 const SAINSBURYS_HOSTNAME = 'sainsburys.co.uk';
+const SAINSBURYS_TITLE_IDS = ['product-title', 'pd-product-title'];
 
 /** Valid product barcode patterns: EAN-8 (8 digits) or EAN-13 (13 digits) */
 const SAINSBURYS_EAN_PATTERN = /^\d{8}$|^\d{13}$/;
@@ -52,7 +53,7 @@ const SAINSBURYS_EAN_PATTERN = /^\d{8}$|^\d{13}$/;
  */
 const SAINSBURYS_SELECTORS = {
   // Product detail page — main product title (h1 with stable data-testid)
-  MAIN_PRODUCT_TITLE: 'h1[data-testid="pd-product-title"]',
+  MAIN_PRODUCT_TITLES: SAINSBURYS_TITLE_IDS.map(id => `h1[data-testid="${id}"]`),
 
   // Accordion item container — each collapsible section on the PDP
   ACCORDION_ITEM: '.ds-c-accordion-item',
@@ -81,7 +82,7 @@ class SainsburysAdapter extends BaseAdapter {
     try {
       const { hostname, pathname } = new URL(url);
       return (hostname === SAINSBURYS_HOSTNAME || hostname.endsWith('.' + SAINSBURYS_HOSTNAME)) &&
-        pathname.includes('/gol-ui/product/');
+        /^\/(?:groceries|gol-ui)\/product\/[^/]+/.test(pathname);
     } catch {
       return false;
     }
@@ -95,7 +96,7 @@ class SainsburysAdapter extends BaseAdapter {
    * @returns {boolean}
    */
   isMainProduct(el) {
-    return el.tagName === 'H1' && el.getAttribute('data-testid') === 'pd-product-title';
+    return el.tagName === 'H1' && SAINSBURYS_TITLE_IDS.includes(el.getAttribute('data-testid'));
   }
 
   /**
@@ -107,10 +108,8 @@ class SainsburysAdapter extends BaseAdapter {
    * @returns {Element[]} Array containing the main product H1 (if present)
    */
   detectProducts(doc) {
-    const products = [];
-    const mainTitle = doc.querySelector(SAINSBURYS_SELECTORS.MAIN_PRODUCT_TITLE);
-    if (mainTitle) products.push(mainTitle);
-    return products;
+    const mainTitle = this._trySelectors(doc, SAINSBURYS_SELECTORS.MAIN_PRODUCT_TITLES);
+    return mainTitle ? [mainTitle] : [];
   }
 
   /**

@@ -40,8 +40,10 @@ describe('isSupported', () => {
     expect(adapter.isSupported('https://www.tesco.com/groceries/en-GB/products/254682406')).toBe(true);
   });
 
-  it('returns true for a valid tesco.com subdomain PDP URL', () => {
-    expect(adapter.isSupported('https://www.tesco.com/groceries/en-GB/products/123456')).toBe(true);
+  it('recognises the shop product route and preserves its canonical ID', () => {
+    const href = 'https://www.tesco.com/shop/en-GB/products/290329100';
+    expect(adapter.isSupported(href)).toBe(true);
+    expect(adapter._extractMainProductId({ querySelector: () => ({ href }) })).toBe('290329100');
   });
 
   it('returns false for a Tesco homepage URL', () => {

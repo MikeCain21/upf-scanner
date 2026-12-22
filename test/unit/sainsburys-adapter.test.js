@@ -112,6 +112,10 @@ afterEach(() => {
 // ---------------------------------------------------------------------------
 
 describe('isSupported', () => {
+  it('recognises the groceries product route', () => {
+    expect(adapter.isSupported('https://www.sainsburys.co.uk/groceries/product/coca-cola-original-taste-500ml')).toBe(true);
+  });
+
   it('returns true for a Sainsbury\'s PDP URL', () => {
     expect(adapter.isSupported('https://www.sainsburys.co.uk/gol-ui/product/petit-filous-frubes-9x40g')).toBe(true);
   });
@@ -158,6 +162,13 @@ describe('isMainProduct', () => {
 // ---------------------------------------------------------------------------
 
 describe('detectProducts', () => {
+  it('recognises the current product title as the main product', () => {
+    const h1 = { tagName: 'H1', getAttribute: () => 'product-title' };
+    const doc = fakeDoc({ 'h1[data-testid="product-title"]': h1 });
+    expect(adapter.detectProducts(doc)).toEqual([h1]);
+    expect(adapter.isMainProduct(h1)).toBe(true);
+  });
+
   it('returns the main product H1 on a PDP', () => {
     const h1 = fakePdpH1();
     const doc = fakeDoc({ 'h1[data-testid="pd-product-title"]': h1 });
