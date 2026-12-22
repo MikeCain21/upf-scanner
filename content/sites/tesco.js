@@ -54,7 +54,7 @@ const TESCO_SELECTORS = {
 };
 
 /** Pattern to extract a numeric product ID from a Tesco product URL */
-const TESCO_PRODUCT_URL_PATTERN = /\/groceries\/en-GB\/products\/(\d+)/;
+const TESCO_PRODUCT_URL_PATTERN = /\/(?:shop|groceries)\/en-GB\/products\/(\d+)/;
 
 /** Base URL for constructing full product URLs */
 const TESCO_BASE_URL = 'https://www.tesco.com';
@@ -193,7 +193,7 @@ class TescoAdapter extends BaseAdapter {
     const name = el.textContent.trim();
     const productId = this._extractMainProductId(el.ownerDocument);
     const url = productId
-      ? `${TESCO_BASE_URL}/groceries/en-GB/products/${productId}`
+      ? `${TESCO_BASE_URL}/shop/en-GB/products/${productId}`
       : window.location.href;
     return { name, url, productId };
   }

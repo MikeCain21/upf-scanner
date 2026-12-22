@@ -535,7 +535,8 @@
         chrome.storage.onChanged.addListener((changes, area) => {
           if (area === 'local' && 'extensionEnabled' in changes) {
             _enabled = !!changes.extensionEnabled.newValue;
-            if (!_enabled) disableOnPage();
+            if (_enabled) startDetection(adapter);
+            else disableOnPage();
           }
         });
 
@@ -601,6 +602,10 @@
    *     watchForProductNavigation() monitors for SPA navigation to a product URL.
    */
   function init() {
+    // A retailer may return an error document at a product URL. Its H1 is
+    // not a product name, even when the adapter accepts any heading.
+    if (performance.getEntriesByType('navigation')[0]?.responseStatus >= 400) return;
+
     const adapter = findAdapter();
 
     if (!adapter) {

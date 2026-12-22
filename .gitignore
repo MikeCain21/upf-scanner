@@ -64,6 +64,8 @@ temp/
 # Coverage reports (if tests added)
 coverage/
 .nyc_output/
+playwright-report/
+test-results/
 
 # macOS
 .AppleDouble

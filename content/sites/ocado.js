@@ -155,7 +155,7 @@ class OcadoAdapter extends BaseAdapter {
           const field = fields.find(f => f.title === OCADO_INGREDIENTS_FIELD);
           if (field?.content) return field.content;
         }
-      } catch (_) {
+      } catch {
         // Fall through to DOM fallback
       }
     }

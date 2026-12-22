@@ -1,86 +1,58 @@
-# TESTING.md - Testing Guide
+# Testing UPF Scanner
 
-**Project:** UPF Scanner
-**Last Updated:** 2026-02-24
+## Quick start
 
-> This document provides testing procedures, verification checklists, and guidance for testing the NOVA extension throughout development.
+Use Node.js 24 or newer. Run these commands from the project root.
 
----
-
-## Quick Start: Running Tests
-
-```
+```bash
+npm ci
+npm run e2e:install
 npm test
+npm run test:e2e
 ```
 
-Expected output:
-```
-PASS test/unit/ingredient-parser.test.js
-PASS test/unit/nova-classifier.test.js
-PASS test/unit/nova-indicators.test.js
-...
+Run the install commands again when the lockfile changes. On Linux machines missing browser libraries, use `npm run e2e:install -- --with-deps`.
 
-Tests: 395 passed
-Time: ~1s
+## Check real websites by hand
+
+Run `npm run explore` to launch Chromium with this checkout loaded and the [manual checklist](../test/manual/test-runner.html) open. Each link opens a product in another tab. The checklist records your ticks until you reload or close it. To start with products already open, use one of these commands.
+
+```bash
+npm run explore -- all
+npm run explore -- tesco sainsburys
+npm run explore -- asda morrisons waitrose ocado
 ```
 
-All tests should be green. If any fail, see [If a test fails](#if-a-test-fails) in `docs/DEVELOPMENT.md`.
+1. Check that a single badge appears under the product title and settles on the expected score.
+2. Hover over it. Read the source, any indicators and the report link. When a barcode was found, check the badge links to the right Open Food Facts product.
+3. Open UPF Scanner from the Extensions menu. Compare the product and score, then pause and resume scanning.
+4. Follow a recommendation, go back, and try opening a product from search results. Check for stale, missing or duplicated badges.
 
-**Other test commands:**
-```
-npm run test:watch     # Re-runs on file save (use while editing)
-npm run test:verbose   # Shows every individual test name
-npm run test:coverage  # Runs tests and shows per-file coverage report
-```
+Quit the test browser when finished. Relaunch after editing the extension to load the new files. Each launch uses a temporary profile, so your normal Chrome cookies, cache and extension settings stay separate.
+
+## Automated browser checks
+
+| Command | Purpose |
+| --- | --- |
+| `npm run test:e2e` | Run the unpacked extension against small HTML examples for all six supermarkets. Network access is disabled and Playwright supplies the example pages and API responses. |
+| `npm run test:e2e -- --headed` | Watch the offline checks run. |
+| `npm run test:live` | Visit one public product per supermarket in a visible browser. This needs a desktop and internet access. |
+| `npm run test:live -- --grep waitrose` | Limit the live run to one supermarket. Use the lowercase names from the examples above. |
+| `npm run test:report` | Open the most recent browser report. Select a live test to inspect screenshots before hover and at the end of the test. |
+
+CI runs lint, Jest and the offline suite. The browser tests load the manifest, content scripts, styles and service worker from this checkout. Offline cases exercise barcode lookup, ingredient analysis, local fallback, navigation without a page reload, HTTP errors and the real toolbar popup. The live suite checks the expected product heading, a single scored badge, the visible tooltip, report link and toolbar score. It declines optional cookies when it recognises the prompt. It never submits a report or adds anything to a basket.
+
+### Investigating failures
+
+- Run `npm run test:report` before another browser run replaces the local report. Look at the last screenshot and the failed assertion. Screenshots stay under the ignored `playwright-report/` and `test-results/` folders.
+- A blocked request, cookie dialog or unavailable product can prevent verification. Open the same store with `npm run explore -- tesco` (substitute the store name). A live site may block automated browsers. Never count an error page as a successful check.
+- If the product is visible but the badge is missing, compare the URL, heading and ingredient markup against the adapter in `content/sites/`. Reproduce changed markup in `test/e2e/offline.spec.js` before updating the adapter.
+- If a product changes or disappears, update its URL, sample label, heading pattern and verified score in [sites.js](../test/e2e/sites.js). The checklist and live tests share that list. If the product ID appears in an offline API fixture, update that too.
+- For independent checks of the public barcode service, run `npm run test:connectivity`.
 
 ---
 
-## Three types of testing
-
-| Type | Command / Tool | What it covers | Requires browser? |
-|------|---------------|----------------|-------------------|
-| **Unit tests** | `npm test` | Logic in `lib/` (parser, classifier) | No — runs in Node.js |
-| **Browser integration** | `test/manual/test-integration.html` (open directly in Chrome) | Full pipeline: detect → parse → classify → badge | Yes |
-| **Manual extension test** | Load unpacked in Chrome | Full end-to-end, live Tesco page | Yes |
-
-Use unit tests as the primary check for any code in `lib/`. They run instantly and require no browser.
-Use browser integration tests (`test/manual/test-integration.html`) when you change `content/sites/tesco.js` or any lib file.
-Use manual extension testing for final verification before marking a phase complete.
-
----
-
-## Table of Contents
-1. [Testing Philosophy](#testing-philosophy)
-2. [Test Environment Setup](#test-environment-setup)
-3. [Testing Tools](#testing-tools)
-4. [Phase-by-Phase Testing](#phase-by-phase-testing)
-5. [Test Data Requirements](#test-data-requirements)
-6. [Manual Testing Procedures](#manual-testing-procedures)
-7. [Debugging Tips](#debugging-tips)
-
----
-
-## Testing Philosophy
-
-### Core Principles
-
-**Test Before Progress:**
-- NEVER ship a change without running `npm test` first
-- If a test fails, fix it before moving on
-
-**Real-World Testing:**
-- Use actual Tesco HTML pages (saved from live site)
-- Use real product barcodes
-- Test with variety of product types (fresh, packaged, ready meals, etc.)
-
-**Document Everything:**
-- Note any edge cases discovered
-- Document architectural decisions in `docs/DECISIONS.md`
-- Document workarounds or fixes
-
----
-
-## Test Environment Setup
+## Loading the extension in your own Chrome profile
 
 ### Prerequisites
 
@@ -100,7 +72,7 @@ Use manual extension testing for final verification before marking a phase compl
 **Verify Setup:**
 - Extension icon appears in Chrome toolbar
 - No errors in extension details (`chrome://extensions/`)
-- Click extension icon → popup opens (if implemented)
+- Click the extension icon to open the popup
 
 ---
 
@@ -201,24 +173,9 @@ For any code in `lib/` that has no DOM or browser dependencies, write a Jest tes
 
 ---
 
-### 5. Browser Integration Harnesses (`test/manual/`)
+### 5. Standalone browser examples
 
-**Purpose:** Test DOM extraction code (Tesco adapter) against saved HTML pages in a real browser. Required because Jest has no DOM.
-
-**How to Use:**
-1. Open `test/manual/test-integration.html` directly in Chrome (no server needed)
-2. A pass/fail table appears — all rows should be green
-3. Check console for details if a row is red
-
-**Files:**
-- `test/manual/test-integration.html` — Full pipeline harness (detect → parse → classify → badge)
-- `test/manual/test-runner.html` — General test runner harness
-
-**Benefits:**
-- Repeatable tests (same HTML every time)
-- Faster than loading the live Tesco site
-- Tests DOM extraction in isolation from extension infrastructure
-   
+Open [badge-display.html](../test/manual/badge-display.html) for individual badge states or [test-integration.html](../test/manual/test-integration.html) to exercise the Tesco adapter and classifier on an inline example. Both pages work directly from disk. Use the Playwright commands above to exercise extension permissions, messages and the service worker.
 
 ## Manual Testing Procedures
 
