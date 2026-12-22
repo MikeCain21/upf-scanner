@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Phase 7 - Badge Display Test Harness</title>
-  <link rel="stylesheet" href="../content/ui/styles.css" />
+  <link rel="stylesheet" href="../../content/ui/styles.css" />
   <style>
     body {
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
@@ -84,7 +84,7 @@
     <span id="badge-nova4"></span>
   </div>
   <div class="test-row">
-    <span class="test-label">Loading state (Grey, "..."):</span>
+    <span class="test-label">Loading state (Grey, "NOVA ?"):</span>
     <span id="badge-loading"></span>
   </div>
   <div class="test-row">
@@ -123,7 +123,7 @@
 
   <div class="product-mock">
     <h1 id="pdp-h1" data-auto="pdp-product-title">Heinz Cream of Tomato Soup 400g</h1>
-    <p>This is a mock PDP product. The NOVA badge should appear just after the H1.</p>
+    <p>This is a mock PDP product. The NOVA badge should appear just inside the H1.</p>
   </div>
 
   <div class="product-mock" id="tile-mock" data-product-id="12345">
@@ -150,19 +150,19 @@
     <li>NOVA 2 badge is yellow (#ffc107) with text "NOVA 2"</li>
     <li>NOVA 3 badge is orange (#fd7e14) with text "NOVA 3"</li>
     <li>NOVA 4 badge is red (#dc3545) with text "NOVA 4"</li>
-    <li>Loading badge is grey with text "..."</li>
+    <li>Loading badge is grey with text "NOVA ?"</li>
     <li>Error badge is grey with text "?"</li>
     <li>Hovering NOVA 4 badge shows tooltip with "NOVA 4: Ultra-processed food"</li>
     <li>Tooltip for NOVA 4 includes "Indicators:" line</li>
     <li>Tooltip disappears when mouse leaves badge</li>
-    <li>Tooltip does not intercept mouse events (pointer-events: none)</li>
-    <li>NOVA badge appears after the H1 on the mock PDP product</li>
+    <li>The report link is reachable by moving the pointer into the tooltip</li>
+    <li>NOVA badge appears inside the H1 on the mock PDP product</li>
     <li>NOVA badge appears after the anchor link in the mock tile</li>
     <li>Page layout is not broken by badge injection</li>
   </ul>
 </div>
 
-<script src="../content/ui/badge.js"></script>
+<script src="../../content/ui/badge.js"></script>
 <script>
   (function () {
     'use strict';
@@ -238,7 +238,7 @@
 
     // Check loading badge
     check('Loading badge has class nova-badge-loading', loadingBadge.classList.contains('nova-badge-loading'));
-    check('Loading badge text is "..."', loadingBadge.textContent === '...');
+    check('Loading badge text is "NOVA ?"', loadingBadge.textContent === 'NOVA ?');
 
     // Check error badge
     check('Error badge has class nova-badge-error', errorBadge.classList.contains('nova-badge-error'));
@@ -247,14 +247,14 @@
     // Check tooltip element exists on document.body
     const tooltip = document.querySelector('.nova-tooltip');
     check('Tooltip element was created on document.body', tooltip !== null);
-    check('Tooltip has pointer-events: none', tooltip
-      ? getComputedStyle(tooltip).pointerEvents === 'none'
+    check('Tooltip accepts pointer events', tooltip
+      ? getComputedStyle(tooltip).pointerEvents === 'auto'
       : false);
 
-    // Check injectBadge — PDP badge should be after H1
+    // Check injectBadge — PDP badge should be inside H1
     check(
-      'PDP badge injected after H1',
-      pdpH1.nextElementSibling === pdpBadge
+      'PDP badge injected inside H1',
+      pdpH1.lastElementChild === pdpBadge
     );
 
     // Check injectBadge — tile badge should be after first <a>

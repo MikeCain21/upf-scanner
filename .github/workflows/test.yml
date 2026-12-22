@@ -29,3 +29,9 @@ jobs:
 
       - name: Run tests
         run: npm test
+
+      - name: Install Chromium for extension tests
+        run: npm run e2e:install -- --with-deps
+
+      - name: Run offline extension tests
+        run: npm run test:e2e

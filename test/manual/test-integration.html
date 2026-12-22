@@ -5,31 +5,18 @@
   Exercises the complete detect → extract → parse → classify → badge chain
   using an inline mock Tesco DOM (no server fetch required).
 
-  Loads all content scripts in the exact order declared in manifest.json:
-    1. content/sites/tesco.js        — registers tescoAdapter on window.__novaExt
-    2. lib/ingredient-parser.js      — registers parseIngredients
-    3. lib/nova-indicators.js        — registers detectIndicators
-    4. lib/nova-classifier.js        — reads detectIndicators at IIFE load time
-    5. content/ui/badge.js           — registers createBadge / injectBadge
-    (content/main.js excluded: adapter.isSupported() checks tesco.com hostname)
-
-  The ingredient string produces 12 tokens and NOVA 4 (confidence 0.9) with
-  7 indicators: Modified Maize Starch, Glucose-Fructose Syrup, Maltodextrin,
-  E471, E472e, E621, E250.
+  Open directly in Chrome to test the Tesco adapter, classifier and badge in isolation.
+  For real manifest injection and the service worker, use npm run test:e2e.
 
   Results exposed on window.__novaIntegrationResults for Chrome DevTools MCP:
     { passed, total, allPass, checks, novaScore, novaConfidence }
-
-  Serve from project root with:
-    python3 -m http.server 8080
-  Then open: http://localhost:8080/test/test-integration.html
 -->
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>UPF Scanner — Integration Test</title>
-  <link rel="stylesheet" href="../content/ui/styles.css">
+  <link rel="stylesheet" href="../../content/ui/styles.css">
   <style>
     body { font-family: monospace; padding: 20px; background: #f8f9fa; }
     h1 { font-size: 1.3em; margin-bottom: 4px; }
@@ -86,11 +73,13 @@
   <!-- =========================================================
        Content scripts — loaded in manifest order
        ========================================================= -->
-  <script src="../content/sites/tesco.js"></script>
-  <script src="../lib/ingredient-parser.js"></script>
-  <script src="../lib/nova-indicators.js"></script>
-  <script src="../lib/nova-classifier.js"></script>
-  <script src="../content/ui/badge.js"></script>
+  <script src="../../content/sites/base-adapter.js"></script>
+  <script src="../../content/sites/registry.js"></script>
+  <script src="../../content/sites/tesco.js"></script>
+  <script src="../../lib/ingredient-parser.js"></script>
+  <script src="../../lib/nova-indicators.js"></script>
+  <script src="../../lib/nova-classifier.js"></script>
+  <script src="../../content/ui/badge.js"></script>
 
   <!-- =========================================================
        Test runner
@@ -134,8 +123,8 @@
       // Check 1: window.__novaExt exists
       check('window.__novaExt exists', !!ext);
 
-      // Check 2: adapters array has ≥1 entry
-      check('adapters array has ≥1 entry', !!(ext && Array.isArray(ext.adapters) && ext.adapters.length >= 1));
+      const adapters = ext?.registry?.getAll() || [];
+      check('Tesco adapter registered', adapters.length === 1);
 
       // Check 3: parseIngredients function available
       check('parseIngredients function available', !!(ext && typeof ext.parseIngredients === 'function'));
@@ -153,21 +142,21 @@
       check('injectBadge function available', !!(ext && typeof ext.injectBadge === 'function'));
 
       // Check 8: Tesco adapter found by SITE_ID
-      const tescoAdapter = ext && ext.adapters && ext.adapters.find(a => a.SITE_ID === 'tesco');
+      const tescoAdapter = adapters.find(a => a.SITE_ID === 'tesco');
       check('Tesco adapter found by SITE_ID', !!tescoAdapter);
 
-      // Check 9: detectProducts(document) returns 2 elements (1 H1 + 1 tile)
+      // Check 9: detectProducts(document) returns only the product heading
       let products = [];
       try { products = tescoAdapter ? tescoAdapter.detectProducts(document) : []; } catch (e) { /* handled below */ }
-      check('detectProducts returns 2 elements (1 H1 + 1 tile)', products.length === 2, `got ${products.length}`);
+      check('detectProducts returns only the product heading', products.length === 1, `got ${products.length}`);
 
       // Check 10: Main product H1 detected
       const mainEl = products.find(el => el.tagName === 'H1');
       check('Main product H1 detected', !!mainEl);
 
-      // Check 11: Tile with data-product-id detected
-      const tileEl = products.find(el => el.hasAttribute('data-product-id'));
-      check('Tile with data-product-id detected', !!tileEl);
+      // Check 11: Product tiles are deliberately excluded.
+      const tileEl = document.querySelector('[data-product-id]');
+      check('Tile ignored by detection', !!tileEl && !products.includes(tileEl));
 
       // Check 12: extractIngredients(document) returns non-null text
       let rawText = null;
@@ -197,17 +186,17 @@
       results.novaConfidence = novaConfidence;
       check('Confidence ≥ 0.9', !!(novaConfidence !== null && novaConfidence >= 0.9), `confidence=${novaConfidence}`);
 
-      // Check 18: Badge injected after H1 (mainEl.nextElementSibling === mainBadge)
+      // Check 18: Badge injected inside H1
       let mainBadge = null;
-      let badgeAfterH1 = false;
+      let badgeInsideH1 = false;
       try {
         if (ext && ext.createBadge && ext.injectBadge && classification && mainEl) {
           mainBadge = ext.createBadge(classification.score, classification.reason, classification.indicators);
           ext.injectBadge(mainEl, mainBadge);
-          badgeAfterH1 = mainEl.nextElementSibling === mainBadge;
+          badgeInsideH1 = mainEl.lastElementChild === mainBadge;
         }
       } catch (e) { /* handled below */ }
-      check('Badge injected after H1 (mainEl.nextElementSibling === mainBadge)', badgeAfterH1);
+      check('Badge injected inside H1', badgeInsideH1);
 
       // Check 19: Tile has loading badge with class nova-badge-loading
       let tileHasLoadingBadge = false;

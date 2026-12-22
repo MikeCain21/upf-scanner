@@ -9,6 +9,11 @@
     "test:verbose": "jest --verbose",
     "test:connectivity": "jest --config jest.connectivity.config.js test/connectivity/openfoodfacts-connectivity.test.js --verbose",
     "test:coverage": "jest --coverage",
+    "e2e:install": "playwright install chromium --no-shell --no-remove",
+    "test:e2e": "playwright test --project=offline",
+    "test:live": "playwright test --project=live",
+    "test:report": "playwright show-report",
+    "explore": "node test/e2e/explore.js",
     "lint": "eslint background/ content/ lib/ popup/",
     "format": "prettier --write background/ content/ lib/ popup/ test/unit/"
   },
@@ -35,6 +40,7 @@
   "homepage": "https://github.com/MikeCain21/upf-scanner#readme",
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "1.66.1",
     "eslint": "^10.2.0",
     "globals": "^17.4.0",
     "jest": "^30.3.0",

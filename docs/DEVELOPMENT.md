@@ -322,7 +322,7 @@ The day-to-day loop for working on this project:
 
 **For logic code in `lib/`:** write or update the corresponding test in `test/unit/` first, then implement.
 
-**For DOM extraction code in `content/`:** the Jest tests do not cover DOM code (no browser in Jest). Test by loading the extension in Chrome and verifying against a live Tesco page. For badge rendering, use `test/manual/badge-display.html` (open directly in Chrome, no server needed).
+For DOM extraction changes, run the [browser integration tests](#browser-integration-tests) and inspect the affected store in `npm run explore`.
 
 **Committing changes:**
 
@@ -387,11 +387,12 @@ upf-scanner/
 │   │   └── morrisons-adapter.test.js
 │   ├── connectivity/                  Live API tests (npm run test:connectivity)
 │   │   └── openfoodfacts-connectivity.test.js
-│   └── manual/                        Browser-only tools (open in Chrome, not npm test)
+│   ├── e2e/                           Playwright tests and live product links
+│   └── manual/                        Browser-only tools
 │       ├── tesco-dom-regression.js    Paste into DevTools console
 │       ├── badge-display.html         Badge rendering harness
 │       ├── test-integration.html      Full pipeline harness
-│       └── test-runner.html           General test runner
+│       └── test-runner.html           Live supermarket checklist
 │
 └── docs/
     ├── PROJECT_PLAN.md        10-phase implementation roadmap
@@ -406,11 +407,7 @@ upf-scanner/
 
 ## Browser integration tests
 
-Some things cannot be tested with Jest because they require a real browser:
-- Badge rendering and CSS appearance
-- Tooltip behaviour
-
-For these, use `test/badge-display.html`. Open it directly in Chrome (no server needed) — it's self-contained and runs automated checks plus a visual checklist.
+Run `npm run e2e:install` once, then `npm run test:e2e` after changes. Use `npm run explore` for hands-on checks, or `npm run test:live` for automated checks on real supermarket pages. See the [testing guide](TESTING.md) for screenshots, filters and troubleshooting.
 
 ---
 

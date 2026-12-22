@@ -235,9 +235,30 @@ upf-scanner/
 └── docs/                      # Developer documentation
 ```
 
-**Running Tests:**
+### Check the extension on all six supermarkets
+
+Use Node 24 or newer. From the repository root, install the dependencies and test browser once.
+
 ```bash
-npm test                  # All unit tests (395 tests)
+npm ci
+npm run e2e:install
+npm run explore
+```
+
+`npm run explore` loads this checkout in a temporary browser profile and opens a [manual checklist](test/manual/test-runner.html). Follow the product links, or run `npm run explore -- all` to open all six shops. Use `npm run explore -- tesco waitrose` to open just those products. Quit and relaunch after editing the extension.
+
+| Command | What it checks |
+| --- | --- |
+| `npm run test:e2e` | Offline Chromium tests for every supermarket, the toolbar, popup and navigation. Runs in CI. |
+| `npm run test:live` | One real product per supermarket in a visible browser. Use `npm run test:live -- --grep tesco` for one site. |
+| `npm run test:report` | Opens the latest Playwright report. Live checks include screenshots before and during hover. |
+
+See the [testing guide](docs/TESTING.md) for troubleshooting and how to update products.
+
+### Other checks
+
+```bash
+npm test                  # All unit tests
 npm run test:watch        # Watch mode
 npm run test:coverage     # Tests + per-file coverage report
 npm run lint              # ESLint

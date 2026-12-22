@@ -10,10 +10,11 @@ Thank you for your interest in contributing! This document explains how to get s
 git clone https://github.com/MikeCain21/upf-scanner.git
 cd upf-scanner
 npm install
-npm test        # Run all 395 unit tests
+npm test
+npm run e2e:install
 ```
 
-Load the extension in Chrome:
+Run `npm run explore` to open the [supermarket checklist](docs/TESTING.md) with this checkout loaded. To use your own Chrome profile instead, follow these steps.
 1. Navigate to `chrome://extensions/`
 2. Enable **Developer mode**
 3. Click **Load unpacked** → select this folder
@@ -27,11 +28,14 @@ npm test                    # All unit tests (fast, no network)
 npm run test:watch          # Watch mode during development
 npm run test:coverage       # Tests + per-file coverage report
 npm run test:connectivity   # Live OpenFoodFacts API tests (requires network)
+npm run test:e2e            # Offline Chromium tests for the unpacked extension
+npm run test:live           # Visible browser checks against the six live shops
+npm run test:report         # Latest browser results and screenshots
 npm run lint                # ESLint — must pass before submitting a PR
 npm run format              # Prettier — auto-format source files
 ```
 
-All unit tests and lint must pass before submitting a PR. Connectivity tests are informational only.
+CI runs lint, unit tests and offline browser tests. Live checks run on demand.
 
 ---
 
@@ -63,7 +67,7 @@ Add a new `content_scripts` entry in `manifest.json` following the existing patt
 
 ### 4. Write tests
 
-Add `test/your-site-adapter.test.js`. See `test/tesco-adapter.test.js` as a reference. Test:
+Add `test/unit/your-site-adapter.test.js`. See `test/unit/tesco-adapter.test.js` as a reference. Add a live product in `test/e2e/sites.js` and a matching browser case in `test/e2e/offline.spec.js`. Cover these behaviours.
 - `isSupported()` with valid and invalid URLs
 - `detectProducts()` with mock DOM
 - `extractBarcode()` and `extractIngredients()` with realistic HTML fixtures
